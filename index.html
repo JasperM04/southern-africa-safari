@@ -76,7 +76,8 @@ label.l{font-size:12px;color:var(--mute);display:block;margin-bottom:2px}
 .mine{margin-top:14px}.mine summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}.mine .photos{margin-top:4px}
 .rf{margin:0;position:relative;min-width:0}.rf img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block;background:var(--m0)}.pi{position:relative}.rf .sx{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 12px/1.6 system-ui;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:1px 7px}.rf figcaption{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.35}.rf a{color:var(--mute)}
 .pact{display:flex;gap:6px;margin-top:6px}.pact .btn{flex:1;padding:6px 8px;font-size:13px;min-height:36px}
-.ph.add{cursor:pointer;color:var(--acc);font-weight:600;font-size:14px}
+.pgrp{margin-top:10px}.pgh{font-weight:600;font-size:14px;margin-bottom:6px}.pgrp .photos{margin-bottom:8px;grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:500px){.pgrp .photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.addb{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--acc);font:600 13px system-ui;cursor:pointer}.addb span{color:var(--mute);font-weight:400}
 #crop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 #crop .cbox{background:var(--card);border-radius:16px;padding:14px;width:min(560px,100%);max-height:100%;overflow:auto}
 #crop .cframe{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;border-radius:12px;background:#000;margin-top:8px;touch-action:none}
@@ -133,7 +134,8 @@ const MAP={"vb": [608, 444], "ctx": "M403.5 22.5L387.6 21.9L386.7 14.1L373.4 14.
 const KEY = "safariMappe.v1", PKEY = "safariMappe.photo.";
 let store = { seen: {} };
 const PHOTOS = new Map();          // eigene Fotos je Art: [{img, orig, crop, sx}] (max. 3)
-const MAXP = 3;
+const MAXP = 3;                    // je Geschlecht bzw. je Art ohne Unterschied
+const cnt = (l, sx) => l.filter(x => (x.sx || "") === (sx || "")).length;
 let db = null;
 function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = "none", 3500); }
 function saved() { const el = document.getElementById("saved"); el.classList.add("on"); clearTimeout(saved.h); saved.h = setTimeout(() => el.classList.remove("on"), 1400); }
@@ -187,7 +189,7 @@ function absorbPhotos(raw, merge) {
     const id = dot < 0 ? rest : rest.slice(0, dot);
     const items = dot < 0 ? (Array.isArray(v) ? v : []) : (typeof v === "string" ? [{ img: v, orig: v, crop: null, sx: rest.slice(dot + 1) }] : []);
     const list = photos(id).slice();
-    for (const it of items) if (it && it.img && list.length < MAXP && !list.some(x => x.img === it.img)) { list.push(it); touched.add(id); }
+    for (const it of items) if (it && it.img && cnt(list, it.sx) < MAXP && !list.some(x => x.img === it.img)) { list.push(it); touched.add(id); }
     if (touched.has(id)) PHOTOS.set(id, list);
   }
   return touched;
@@ -334,11 +336,17 @@ function bindMap(root, m) {
   });
 }
 const SXL = { m: "♂︎ Männchen", w: "♀︎ Weibchen" };
-function minePhotos(id) {
+function minePhotos(id, split) {
   const list = photos(id);
-  return `<div class="photos">${list.map((p, n) => `<figure class="rf"><div class="pi"><img src="${p.img}" alt="Eigenes Foto ${n + 1}">${p.sx ? `<span class="sx">${SXL[p.sx]}</span>` : ""}</div>
-      <div class="pact"><button class="btn" data-crop="${n}">Ausschnitt</button><button class="btn" data-del="${n}">Entfernen</button></div></figure>`).join("")}
-    ${list.length < MAXP ? `<label class="ph add">Foto hinzufügen<span class="note">${list.length}/${MAXP}</span><input type="file" accept="image/*" id="upl" hidden></label>` : ""}</div>`;
+  const groups = split ? [["m", SXL.m], ["w", SXL.w]] : [["", ""]];
+  if (split && list.some(p => !p.sx)) groups.push(["", "Ohne Zuordnung"]);
+  return groups.map(([sx, label]) => {
+    const items = list.map((p, n) => [p, n]).filter(([p]) => (p.sx || "") === sx), c = items.length;
+    return `<div class="pgrp">${label ? `<div class="pgh">${label}</div>` : ""}
+      ${c ? `<div class="photos">${items.map(([p, n]) => `<figure class="rf"><div class="pi"><img src="${p.img}" alt="Eigenes Foto"></div>
+        <div class="pact"><button class="btn" data-crop="${n}">Ausschnitt</button><button class="btn" data-del="${n}">Entfernen</button></div></figure>`).join("")}</div>` : ""}
+      ${c < MAXP ? `<label class="addb">+ ${c ? "Weiteres Bild" : "Bild hinzufügen"} <span>${c}/${MAXP}</span><input type="file" accept="image/*" data-up="${sx}" hidden></label>` : `<div class="note">${c}/${MAXP} Bilder</div>`}</div>`;
+  }).join("");
 }
 function openDetail(id, keep) {
   const s = byId[id], d = s.d, y = sheet.scrollTop;
@@ -347,7 +355,7 @@ function openDetail(id, keep) {
   let body = `<div class="sci">${d ? esc(d.sci) + " · " + esc(d.en) + (d.af ? " · " + esc(d.af) : "") : esc(s.cat)}</div>
   ${REF[s.name] ? `<div class="photos">${REF[s.name].map(r => `<figure class="rf"><div class="pi"><img src="${r.src}" style="object-position:${r.pos || "50% 50%"}" alt="${esc(s.name + " " + r.sx)}"><span class="sx">${esc(r.sx)}</span></div><figcaption>${esc(r.cap)}<br><a href="${esc(r.url)}" target="_blank" rel="noopener">Foto: ${esc(r.by)}, ${esc(r.lic)}</a></figcaption></figure>`).join("")}</div>` : ""}
   <div class="note" style="margin-top:6px"><a href="${commons}" target="_blank" rel="noopener">Weitere Vergleichsfotos auf Wikimedia Commons (online)</a>${d ? " · Buch: " + esc(d.book) : ""}</div>
-  <details class="mine" ${photos(id).length ? "open" : ""}><summary>Meine Fotos (${photos(id).length}/${MAXP})</summary>${minePhotos(id)}</details>`;
+  <details class="mine" ${photos(id).length ? "open" : ""}><summary>Meine Fotos${photos(id).length ? ` (${photos(id).length})` : ""}</summary>${minePhotos(id, split)}</details>`;
   if (d) {
     const hasSplit = d.facts.some(f => f.length === 3);
     body += `<table class="facts">${hasSplit ? `<thead><tr><th></th><th>♂︎ Männchen</th><th>♀︎ Weibchen</th></tr></thead>` : ""}<tbody>` +
@@ -367,12 +375,12 @@ function openDetail(id, keep) {
   sheet.querySelector("#dtick").onclick = () => { toggleSeen(id); openDetail(id); };
   bindNotes(sheet);
   if (d) bindMap(sheet, d.map);
-  const up = sheet.querySelector("#upl"); if (up) up.onchange = () => addPhoto(id, up.files[0], split);
+  sheet.querySelectorAll("[data-up]").forEach(up => up.onchange = () => addPhoto(id, up.files[0], up.dataset.up));
   sheet.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const l = photos(id).slice(); l.splice(+b.dataset.del, 1); PHOTOS.set(id, l); persistPhotos(id); openDetail(id, true); });
   sheet.querySelectorAll("[data-crop]").forEach(b => b.onclick = () => { const l = photos(id), p = l[+b.dataset.crop];
-    openCropper(p.orig || p.img, p.crop, split, p.sx, r => { l[+b.dataset.crop] = { ...p, ...r }; PHOTOS.set(id, l.slice()); persistPhotos(id); openDetail(id, true); }); });
+    openCropper(p.orig || p.img, p.crop, r => { l[+b.dataset.crop] = { ...p, ...r }; PHOTOS.set(id, l.slice()); persistPhotos(id); openDetail(id, true); }); });
 }
-function addPhoto(id, file, split) {
+function addPhoto(id, file, sx) {
   if (!file) return;
   const img = new Image(), url = URL.createObjectURL(file);
   img.onload = () => {
@@ -381,24 +389,23 @@ function addPhoto(id, file, split) {
     const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
     const orig = c.toDataURL("image/jpeg", 0.8);
-    openCropper(orig, null, split, "", r => { PHOTOS.set(id, [...photos(id), { orig, ...r }].slice(0, MAXP)); persistPhotos(id); openDetail(id, true); });
+    openCropper(orig, null, r => { const l = photos(id); if (cnt(l, sx) >= MAXP) return; PHOTOS.set(id, [...l, { orig, ...r, sx }]); persistPhotos(id); openDetail(id, true); });
   };
   img.onerror = () => toast("Bild konnte nicht gelesen werden.");
   img.src = url;
 }
 
 // ---------- Zuschneiden (fester Ausschnitt 4:3) ----------
-function openCropper(src, init, split, sx0, onDone) {
+function openCropper(src, init, onDone) {
   const ov = document.createElement("div"); ov.id = "crop";
   ov.innerHTML = `<div class="cbox"><b>Ausschnitt wählen</b>
     <div class="cframe"><img alt="Zuschneiden"></div>
     <label class="l" style="margin-top:10px">Zoom</label><input type="range" class="cz" min="1" max="4" step="0.01" value="1">
-    ${split ? `<label class="l" style="margin-top:10px">Geschlecht</label><div class="seg csx">${[["m", SXL.m], ["w", SXL.w], ["", "Ohne"]].map(([k, l]) => `<button data-sx="${k}" class="${(sx0 || "") === k ? "on" : ""}">${l}</button>`).join("")}</div>` : ""}
     <div class="note" style="margin-top:8px">Bild mit dem Finger verschieben, mit zwei Fingern oder dem Regler zoomen.</div>
     <div class="bar" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-x="no">Abbrechen</button><button class="btn pri" data-x="ok">Übernehmen</button></div></div>`;
   document.body.appendChild(ov);
   const fr = ov.querySelector(".cframe"), im = fr.querySelector("img"), zr = ov.querySelector(".cz");
-  let sx = sx0 || "", z = (init && init.z) || 1, cx = init ? init.cx : 0.5, cy = init ? init.cy : 0.5, W = 0, H = 0, base = 1;
+  let z = (init && init.z) || 1, cx = init ? init.cx : 0.5, cy = init ? init.cy : 0.5, W = 0, H = 0, base = 1;
   const img = new Image();
   const fit = () => { W = fr.clientWidth; H = fr.clientHeight; base = Math.max(W / img.width, H / img.height); zr.value = z; draw(); };
   const draw = () => {
@@ -421,8 +428,6 @@ function openCropper(src, init, split, sx0, onDone) {
   };
   fr.onpointerup = fr.onpointercancel = e => pts.delete(e.pointerId);
   zr.oninput = () => { z = +zr.value; draw(); };
-  const seg = ov.querySelector(".csx");
-  if (seg) seg.onclick = e => { const b = e.target.closest("[data-sx]"); if (!b) return; sx = b.dataset.sx; seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
   const onRs = () => fit(); addEventListener("resize", onRs);
   const close = () => { removeEventListener("resize", onRs); ov.remove(); };
   ov.querySelector("[data-x=no]").onclick = close;
@@ -430,7 +435,7 @@ function openCropper(src, init, split, sx0, onDone) {
     const c = document.createElement("canvas"); c.width = 1000; c.height = 750;
     const sc = base * z, vw = W / sc, vh = H / sc;
     c.getContext("2d").drawImage(img, cx * img.width - vw / 2, cy * img.height - vh / 2, vw, vh, 0, 0, c.width, c.height);
-    onDone({ img: c.toDataURL("image/jpeg", 0.8), crop: { z, cx, cy }, sx }); close();
+    onDone({ img: c.toDataURL("image/jpeg", 0.8), crop: { z, cx, cy } }); close();
   };
 }
 
