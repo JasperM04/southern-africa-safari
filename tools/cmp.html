@@ -1,9 +1,0 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>cmp</title>
-<style>html,body{margin:0;background:#000;overflow:hidden;font:14px sans-serif;color:#fff}.r{display:grid;grid-template-columns:repeat(4,480px);height:198px}.c{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}.c img{max-width:476px;max-height:194px}.c b{position:absolute;left:4px;top:2px;background:#000;padding:0 4px}</style></head><body><div id="g"></div>
-<script>
-// Hilfsseite (temporär): Kandidaten je Art, 5 Zeilen pro Seite
-const b = +new URLSearchParams(location.search).get("b");
-fetch("cand.json?x=" + Date.now()).then(r => r.json()).then(rows => {
-  document.getElementById("g").innerHTML = rows.slice(b * 5, b * 5 + 5).map((r, i) => `<div class="r">${[0, 1, 2, 3].map(k => { const f = r[2][k]; return `<div class="c">${f ? `<img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=500">` : ""}<b>${b * 5 + i}${"abcd"[k]} ${k ? "" : r[0] + " " + r[1]}</b></div>`; }).join("")}</div>`).join("");
-});
-</script></body></html>
