@@ -4,7 +4,9 @@
 const W = "https://en.wikipedia.org/w/api.php?format=json&origin=*&redirects=1&";
 const C = "https://commons.wikimedia.org/w/api.php?format=json&origin=*&";
 const WD = "https://www.wikidata.org/w/api.php?format=json&origin=*&";
-const j = u => fetch(u).then(r => r.json());
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// mit Pause und Wiederholung bei Rate-Limit
+const j = async u => { for (let i = 0; i < 6; i++) { await sleep(700); const t = await fetch(u).then(r => r.text()); try { return JSON.parse(t); } catch (e) { await sleep(5000 * (i + 1)); } } throw new Error("rate limit"); };
 const chunk = (a, n) => a.reduce((o, x, i) => (i % n ? o[o.length - 1].push(x) : o.push([x]), o), []);
 const mode = new URLSearchParams(location.search).get("m");
 (async () => {
@@ -33,7 +35,7 @@ const mode = new URLSearchParams(location.search).get("m");
       let d = await j(C + "action=query&list=search&srnamespace=6&srlimit=6&srsearch=" + encodeURIComponent(q));
       let hits = (d.query.search || []).map(s => s.title.replace(/^File:/, ""));
       if (sx && hits.length < 2) { d = await j(C + "action=query&list=search&srnamespace=6&srlimit=6&srsearch=" + encodeURIComponent(`"${x.sci}" (incategory:Quality_images OR incategory:Featured_pictures_on_Wikimedia_Commons) filetype:bitmap`)); hits = hits.concat((d.query.search || []).map(s => s.title.replace(/^File:/, ""))); }
-      hits = [...new Set(hits)].filter(h => h.replace(/ /g, "_") !== cur.replace(/ /g, "_")).slice(0, 3);
+      hits = [...new Set(hits)].filter(h => h.replace(/ /g, "_") !== cur.replace(/ /g, "_")).slice(0, 4);
       res.push([x.n, file, cur, hits]);
       document.getElementById("out").textContent = "… " + res.length;
     }
