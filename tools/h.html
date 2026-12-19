@@ -41,7 +41,7 @@ const out = document.getElementById("out");
       for (const p of Object.values(d.query.pages)) { const ii = p.imageinfo && p.imageinfo[0]; if (!ii) continue; const em = ii.extmetadata || {}; const t = nm[p.title] || p.title.replace(/^File:/, "");
         const dv = document.createElement("div"); dv.innerHTML = em.Artist ? em.Artist.value : ""; lic[t] = [dv.textContent.replace(/\s+/g, " ").trim().slice(0, 40), em.LicenseShortName ? em.LicenseShortName.value : "?"]; }
     }
-    out.textContent = JSON.stringify({ res, lic });
+    localStorage.setItem("cand", JSON.stringify(res)); localStorage.setItem("lic", JSON.stringify(lic)); out.textContent = JSON.stringify({ res, lic });
   }
   document.title = "DONE";
 })().catch(e => out.textContent = "FEHLER " + e);

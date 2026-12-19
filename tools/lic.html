@@ -1,0 +1,5 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><pre id="o" style="white-space:pre-wrap"></pre><script>
+// Hilfsseite (temporär): Lizenz zu gewählten Dateien, ?f=Datei1|Datei2
+const lic = JSON.parse(localStorage.getItem("lic") || "{}"), f = (new URLSearchParams(location.search).get("f") || "").split("|");
+document.getElementById("o").textContent = f.map(x => x + " => " + JSON.stringify(lic[x] || "?")).join("\n");
+</script></body></html>
