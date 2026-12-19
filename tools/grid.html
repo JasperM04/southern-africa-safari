@@ -4,6 +4,7 @@
 <div id="g"></div>
 <script>
 // Hilfsseite: zeigt bis zu 6 Commons-Bilder im festen Raster (Dateinamen im Hash, getrennt durch |)
-const files = decodeURIComponent(location.hash.slice(1)).split("|").filter(Boolean);
-document.getElementById("g").innerHTML = files.map(f => `<div><img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=900"></div>`).join("");
+const b = +new URLSearchParams(location.search).get("b");
+fetch("files.json?x=" + Date.now()).then(r => r.json()).then(all => { const files = all.slice(b * 6, b * 6 + 6);
+document.getElementById("g").innerHTML = files.map(f => `<div><img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=900"></div>`).join(""); });
 </script></body></html>
