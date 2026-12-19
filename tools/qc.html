@@ -31,11 +31,12 @@ const mode = new URLSearchParams(location.search).get("m");
     const res = [];
     for (const x of L) for (const [file, cur] of x.slots) {
       const sx = /-m\.jpg$/.test(file) ? " male" : /-w\.jpg$/.test(file) ? " female" : "";
-      const q = `"${x.sci}"${sx} (incategory:Quality_images OR incategory:Featured_pictures_on_Wikimedia_Commons) filetype:bitmap`;
+      const q = `"${x.sci}"${sx} incategory:Quality_images|Featured_pictures_on_Wikimedia_Commons|Valued_images_sorted_by_promotion_date filetype:bitmap`;
       let d = await j(C + "action=query&list=search&srnamespace=6&srlimit=6&srsearch=" + encodeURIComponent(q));
       let hits = (d.query.search || []).map(s => s.title.replace(/^File:/, ""));
-      if (sx && hits.length < 2) { d = await j(C + "action=query&list=search&srnamespace=6&srlimit=6&srsearch=" + encodeURIComponent(`"${x.sci}" (incategory:Quality_images OR incategory:Featured_pictures_on_Wikimedia_Commons) filetype:bitmap`)); hits = hits.concat((d.query.search || []).map(s => s.title.replace(/^File:/, ""))); }
-      hits = [...new Set(hits)].filter(h => h.replace(/ /g, "_") !== cur.replace(/ /g, "_")).slice(0, 4);
+      if (sx && hits.length < 2) { d = await j(C + "action=query&list=search&srnamespace=6&srlimit=6&srsearch=" + encodeURIComponent(`"${x.sci}" incategory:Quality_images|Featured_pictures_on_Wikimedia_Commons|Valued_images_sorted_by_promotion_date filetype:bitmap`)); hits = hits.concat((d.query.search || []).map(s => s.title.replace(/^File:/, ""))); }
+      if (hits.length < 3) { d = await j(C + "action=query&list=search&srnamespace=6&srlimit=8&srsearch=" + encodeURIComponent(`"${x.sci}"${sx} filetype:bitmap`)); hits = hits.concat((d.query.search || []).map(s => s.title.replace(/^File:/, ""))); }
+      hits = [...new Set(hits)].filter(h => h.replace(/ /g, "_") !== cur.replace(/ /g, "_")).slice(0, 3);
       res.push([x.n, file, cur, hits]);
       document.getElementById("out").textContent = "… " + res.length;
     }
