@@ -1,0 +1,50 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>h</title><style>.r{display:grid;grid-template-columns:repeat(4,480px);height:198px;background:#000}.c{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}.c img{max-width:476px;max-height:194px}.c b{position:absolute;left:4px;top:2px;background:#000;color:#fff;padding:0 4px;font:13px sans-serif}body{margin:0}</style></head><body><pre id="out" style="white-space:pre-wrap">läuft…</pre>
+<script>
+// Hilfsseite (temporär): Wikidata-Status, Wikipedia-Kurztext, Commons-Bildkandidaten
+const W = "https://en.wikipedia.org/w/api.php?format=json&origin=*&redirects=1&";
+const C = "https://commons.wikimedia.org/w/api.php?format=json&origin=*&";
+const WD = "https://www.wikidata.org/w/api.php?format=json&origin=*&";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const j = async u => { for (let i = 0; i < 6; i++) { await sleep(600); const t = await fetch(u).then(r => r.text()); try { return JSON.parse(t); } catch (e) { await sleep(5000 * (i + 1)); } } throw new Error("rate"); };
+const chunk = (a, n) => a.reduce((o, x, i) => (i % n ? o[o.length - 1].push(x) : o.push([x]), o), []);
+const mode = new URLSearchParams(location.search).get("m");
+const out = document.getElementById("out");
+(async () => {
+  const L = await j("h.json?x=" + Date.now());
+  if (mode === "txt") {
+    const res = {};
+    for (const c of chunk(L, 15)) {
+      const d = await j(W + "action=query&prop=extracts|pageprops&ppprop=wikibase_item&exintro=1&explaintext=1&exlimit=20&titles=" + encodeURIComponent(c.map(x => x.t).join("|")));
+      const map = {}; (d.query.normalized || []).forEach(n => map[n.to] = n.from); (d.query.redirects || []).forEach(n => map[n.to] = map[n.from] || n.from);
+      for (const p of Object.values(d.query.pages)) { const t = map[p.title] || p.title; c.filter(x => x.t === t).forEach(x => res[x.n] = { q: p.pageprops && p.pageprops.wikibase_item, ex: (p.extract || "").replace(/\s+/g, " ").slice(0, 700) }); }
+    }
+    const ids = Object.values(res).map(r => r.q).filter(Boolean), ent = {};
+    for (const c of chunk(ids, 50)) { const d = await j(WD + "action=wbgetentities&props=claims&ids=" + c.join("|")); Object.assign(ent, d.entities); }
+    const st = new Set();
+    for (const r of Object.values(res)) { const e = ent[r.q]; if (!e) continue; const cl = e.claims; r.tax = cl.P225 ? cl.P225[0].mainsnak.datavalue.value : "?"; r.st = cl.P141 ? cl.P141[0].mainsnak.datavalue.value.id : ""; if (r.st) st.add(r.st); }
+    const lab = {}; if (st.size) { const d = await j(WD + "action=wbgetentities&props=labels&languages=en&ids=" + [...st].join("|")); for (const [k, v] of Object.entries(d.entities)) lab[k] = v.labels.en.value; }
+    out.textContent = L.map(x => { const r = res[x.n] || {}; return `## ${x.n} | ${x.sci} | WD: ${r.tax} | ${lab[r.st] || "-"}\n${r.ex}`; }).join("\n\n");
+  } else {
+    const res = [];
+    for (const x of L) for (const sx of x.d ? [" male", " female"] : [""]) {
+      const s = async q => ((await j(C + "action=query&list=search&srnamespace=6&srlimit=8&srsearch=" + encodeURIComponent(q))).query.search || []).map(s => s.title.replace(/^File:/, ""));
+      let hits = await s(`"${x.sci}"${sx} incategory:Quality_images|Featured_pictures_on_Wikimedia_Commons|Valued_images_sorted_by_promotion_date filetype:bitmap`);
+      if (hits.length < 4) hits = hits.concat(await s(`"${x.sci}"${sx} filetype:bitmap`));
+      hits = [...new Set(hits)].filter(h => !/map|range|distribution|museum|specimen|\.png$/i.test(h)).slice(0, 4);
+      res.push([x.n, sx.trim() ? sx.trim()[0].replace("f", "w") : "", hits]);
+      out.textContent = "… " + res.length;
+    }
+    const files = [...new Set(res.flatMap(r => r[2]))], lic = {};
+    for (const c of chunk(files, 40)) {
+      const d = await j(C + "action=query&prop=imageinfo&iiprop=extmetadata|size&iiextmetadatafilter=Artist|LicenseShortName&titles=" + encodeURIComponent(c.map(f => "File:" + f).join("|")));
+      const nm = {}; (d.query.normalized || []).forEach(n => nm[n.to] = n.from.replace(/^File:/, ""));
+      for (const p of Object.values(d.query.pages)) { const ii = p.imageinfo && p.imageinfo[0]; if (!ii) continue; const em = ii.extmetadata || {}; const t = nm[p.title] || p.title.replace(/^File:/, "");
+        const dv = document.createElement("div"); dv.innerHTML = em.Artist ? em.Artist.value : ""; lic[t] = [dv.textContent.replace(/\s+/g, " ").trim().slice(0, 40), em.LicenseShortName ? em.LicenseShortName.value : "?"]; }
+    }
+    out.textContent = "";
+    document.body.insertAdjacentHTML("beforeend", res.map((r, i) => `<div class="r">${[0, 1, 2, 3].map(k => { const f = r[2][k]; return `<div class="c">${f ? `<img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=500">` : ""}<b>${i}${"abcd"[k]} ${k ? "" : r[0] + " " + r[1]}</b></div>`; }).join("")}</div>`).join(""));
+    document.body.insertAdjacentHTML("beforeend", `<pre id="data">${res.map((r, i) => r[2].map((f, k) => `${i}${"abcd"[k]}|${r[0]}|${r[1]}|${f}|${(lic[f] || ["?", "?"]).join("|")}`).join("\n")).join("\n")}</pre>`);
+  }
+  document.title = "DONE";
+})().catch(e => out.textContent = "FEHLER " + e);
+</script></body></html>
