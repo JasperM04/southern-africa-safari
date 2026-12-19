@@ -37,9 +37,10 @@ const strip = h => { const d = document.createElement("div"); d.innerHTML = h ||
   const L = f => { const k = f.replace(/ /g, "_"); return lic[k] || ["?", "?"]; };
   const lines = [];
   for (const e of list) { const r = res[e[0]] || {};
-    if (e[2]) { for (const sx of ["m", "w"]) if (r[sx]) lines.push([e[0], sx, r[sx], ...L(r[sx])].join("\t")); }
-    else if (r.main) lines.push([e[0], "", r.main, ...L(r.main)].join("\t"));
-    else lines.push([e[0], "", "FEHLT"].join("\t")); }
-  document.getElementById("out").textContent = lines.join("\n") + "\nDONE";
+    if (e[2]) { for (const sx of ["m", "w"]) if (r[sx]) lines.push([e[0], sx, r[sx], ...L(r[sx])]); }
+    else if (r.main) lines.push([e[0], "", r.main, ...L(r.main)]);
+    else lines.push([e[0], "", "FEHLT", "", ""]); }
+  document.getElementById("out").textContent = JSON.stringify(lines.map(l => [l[0], l[1], l[2].replace(/ /g, "_"), l[3], l[4]]));
+  document.title = "DONE";
 })().catch(e => document.getElementById("out").textContent = "FEHLER " + e);
 </script></body></html>
