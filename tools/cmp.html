@@ -4,6 +4,6 @@
 // Hilfsseite: Vergleich aktuelles Bild + Kandidaten, 5 Zeilen je Seite (temporär)
 const p = new URLSearchParams(location.search), b = +p.get("b");
 fetch("cand.json?x=" + Date.now()).then(r => r.json()).then(rows => {
-  document.getElementById("g").innerHTML = rows.slice(b * 5, b * 5 + 5).map((r, i) => `<div class="r">${[r[2], ...r[3]].map((f, k) => `<div class="c">${f ? `<img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=500">` : ""}<b>${b * 5 + i}${"abcd"[k]} ${k ? "" : r[0] + " " + r[1].slice(-6)}</b></div>`).join("")}</div>`).join("");
+  document.getElementById("g").innerHTML = rows.slice(b * 5, b * 5 + 5).map((r, i) => `<div class="r">${[r[2], ...r[3]].map((f, k) => `<div class="c">${f ? `<img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=500">` : ""}<b>${b * 5 + i}${"abcd"[k]} ${k ? "" : r[0] + " " + r[1]}</b></div>`).join("")}</div>`).join("");
 });
 </script></body></html>
