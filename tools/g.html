@@ -15,7 +15,7 @@ document.getElementById("nav").onclick = () => { page++; show(); };
   const s = async q => ((await j(C + "action=query&list=search&srnamespace=6&srlimit=12&srsearch=" + encodeURIComponent(q))).query.search || []).map(s => s.title.replace(/^File:/, ""));
   for (const x of L) for (const [sx, cur] of x.slots) {
     const w = sx === "m" ? " male" : sx === "w" ? " female" : "";
-    let hits = x.q ? await s(`"${x.q}" Africa filetype:bitmap`) : [];
+    let hits = x.q ? await s(`"${x.q}" filetype:bitmap`) : [];
     hits = hits.concat(await s(`"${x.sci}"${w} incategory:Quality_images|Featured_pictures_on_Wikimedia_Commons|Valued_images_sorted_by_promotion_date filetype:bitmap`));
     if (hits.length < 8) hits = hits.concat(await s(`"${x.sci}"${w} filetype:bitmap`));
     hits = [...new Set(hits)].filter(h => h !== cur && !/map|range|distribution|museum|specimen|skull|egg|\.png$|\.tif$/i.test(h)).slice(0, 5);
