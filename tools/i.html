@@ -1,10 +1,10 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>i</title>
-<style>body{margin:0;background:#000;color:#fff;font:12px sans-serif}.r{display:grid;grid-template-columns:repeat(6,210px);grid-auto-rows:160px}.c{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #000}.c img{max-width:208px;max-height:158px}.c b{position:absolute;left:2px;top:1px;background:#000;padding:0 3px}#nav{position:fixed;right:4px;bottom:4px}pre{white-space:pre-wrap}</style></head><body>
+<style>body{margin:0;background:#000;color:#fff;font:12px sans-serif}.r{display:grid;grid-template-columns:repeat(6,210px);grid-auto-rows:150px}.c{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #000}.c img{max-width:208px;max-height:148px}.c b{position:absolute;left:2px;top:1px;background:#000;padding:0 3px}#nav{position:fixed;right:4px;bottom:4px}pre{white-space:pre-wrap}</style></head><body>
 <div id="g">läuft…</div><button id="nav">weiter</button><pre id="data"></pre>
 <script>
 // Hilfsseite (temporär): Fährtenfotos von iNaturalist (Annotation "Track", freie Lizenzen)
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let rows=[],page=0;const PER=6;
+let rows=[],page=0;const PER=3;
 const show=()=>{document.getElementById("g").innerHTML=rows.slice(page*PER,page*PER+PER).map((r,i)=>`<div class="r">${r[1].slice(0,12).map((h,k)=>`<div class="c"><img src="${h.u}"><b>${page*PER+i}${"abcdefghijkl"[k]} ${k?"":r[0]}</b></div>`).join("")}</div>`).join("");document.title="P"+page};
 document.getElementById("nav").onclick=()=>{page++;show()};
 (async()=>{
@@ -16,6 +16,6 @@ document.getElementById("nav").onclick=()=>{page++;show()};
   rows.push([x.n,hits.slice(0,12)]);document.getElementById("g").textContent="… "+rows.length;await sleep(1100);
  }
  document.getElementById("data").textContent=rows.map((r,i)=>r[1].map((h,k)=>`${i}${"abcdefghijkl"[k]}|${r[0]}|${h.id}|${h.o}|${h.by}|${h.lic}|${h.pl}`).join("\n")).join("\n");
- page=0;show();
+ page=+(new URLSearchParams(location.search).get("p")||0);show();
 })().catch(e=>document.getElementById("g").textContent="FEHLER "+e);
 </script></body></html>
