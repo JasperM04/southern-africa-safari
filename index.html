@@ -57,6 +57,14 @@ h2{font:600 18px Georgia,serif;margin:22px 0 8px}
 .row .n small{color:var(--mute)}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:14px system-ui;cursor:pointer}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.mrow{position:relative}.trkb{position:absolute;right:0;top:4px;display:flex;align-items:center;gap:6px;background:#3f6b3a;color:#fff;border:0;border-radius:999px;padding:7px 14px 7px 10px;font:600 14px system-ui;min-height:36px;cursor:pointer}.trkb svg{width:22px;height:22px;fill:#fff}.trkb.on{background:#2c4d29}
+.trkp{margin:6px 0 4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.trkp .tw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}@media(max-width:560px){.trkp .tw{grid-template-columns:minmax(0,1fr)}}
+.trk{width:100%;height:auto;max-height:340px;border-radius:12px;display:block;cursor:zoom-in}.trk .sand{fill:#efe4cf}.trk .gl{fill:none;stroke:#d9c9a8}.trk .tk{fill:#5b4330}.trk .tk .in{fill:none;stroke:#efe4cf;stroke-width:1.5}.trk .tl{font-family:system-ui;text-anchor:middle;fill:#5b4330}.trk .dim{stroke:#a0522d;stroke-width:.8}.trk .dt{font-family:system-ui;fill:#a0522d}.trk .gt{font-family:system-ui;fill:#a08a62;text-anchor:end}
+.trkp img{width:100%;max-height:340px;object-fit:cover;border-radius:12px;display:block;cursor:zoom-in;background:var(--m0)}.trkp figure{margin:0}.trkp figcaption{font-size:12px;color:var(--mute);margin-top:4px}.trkp figcaption a{color:var(--mute)}.trkp p{margin:8px 0 0}
+.rf img,.ownstrip img{cursor:zoom-in}.ownstrip{display:flex;gap:6px;margin:8px 0 2px;overflow-x:auto}.ownstrip img{width:92px;height:69px;object-fit:cover;border-radius:8px;flex:none}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:none;align-items:center;justify-content:center;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}#lb.open{display:flex}
+#lb .lbi{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pinch-zoom}#lb .lbi img,#lb .lbi svg{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}#lb .lbi svg{width:min(100%,1100px);height:auto;background:#efe4cf}
+#lb .lbc{color:#ddd;font:13px system-ui;margin-top:8px;text-align:center;max-width:900px}#lb button{position:absolute;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:999px;width:48px;height:48px;font:24px system-ui;cursor:pointer}#lb .x{right:12px;top:calc(12px + env(safe-area-inset-top))}#lb .pv{left:10px;top:50%}#lb .nx{right:10px;top:50%}
 .entry{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .entry .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .entry .h b{cursor:pointer}
@@ -129,6 +137,134 @@ table.facts thead th{font-size:12px;width:auto;white-space:nowrap}
 <div id="sheet"></div><div id="toast"></div><div id="saved">Gespeichert</div>
 
 <script>
+// Schematische Trittsiegel als SVG (Einheit: mm, Zehen zeigen nach oben)
+const TD = (() => {
+  const f = n => Math.round(n * 10) / 10;
+  const ell = (cx, cy, rx, ry, rot = 0) => `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}"${rot ? ` transform="rotate(${f(rot)} ${f(cx)} ${f(cy)})"` : ""}/>`;
+  const claw = (x, y, len, ang) => { const a = ang * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), px = -dy, py = dx, w = len * 0.28;
+    return `<path d="M${f(x + px * w)} ${f(y + py * w)}L${f(x + dx * len)} ${f(y + dy * len)}L${f(x - px * w)} ${f(y - py * w)}Z"/>`; };
+  // Hauptballen Katze/Hund: Breite pw, Höhe ph, oben bei y0, nLobes hinten
+  const pad = (cx, y0, pw, ph, lobes) => {
+    const l = cx - pw / 2, r = cx + pw / 2, b = y0 + ph;
+    let d = `M${f(l + pw * 0.08)} ${f(y0 + ph * 0.45)}C${f(l + pw * 0.12)} ${f(y0 + ph * 0.05)} ${f(cx - pw * 0.2)} ${f(y0)} ${f(cx)} ${f(y0 + ph * 0.12)}C${f(cx + pw * 0.2)} ${f(y0)} ${f(r - pw * 0.12)} ${f(y0 + ph * 0.05)} ${f(r - pw * 0.08)} ${f(y0 + ph * 0.45)}`;
+    if (lobes === 3) {
+      d += `C${f(r)} ${f(y0 + ph * 0.75)} ${f(r - pw * 0.05)} ${f(b)} ${f(r - pw * 0.22)} ${f(b - ph * 0.02)}C${f(r - pw * 0.3)} ${f(b - ph * 0.02)} ${f(r - pw * 0.32)} ${f(b - ph * 0.1)} ${f(cx + pw * 0.17)} ${f(b - ph * 0.08)}`
+        + `C${f(cx + pw * 0.1)} ${f(b)} ${f(cx - pw * 0.1)} ${f(b)} ${f(cx - pw * 0.17)} ${f(b - ph * 0.08)}C${f(l + pw * 0.32)} ${f(b - ph * 0.1)} ${f(l + pw * 0.3)} ${f(b - ph * 0.02)} ${f(l + pw * 0.22)} ${f(b - ph * 0.02)}C${f(l + pw * 0.05)} ${f(b)} ${f(l)} ${f(y0 + ph * 0.75)} ${f(l + pw * 0.08)} ${f(y0 + ph * 0.45)}Z`;
+    } else {
+      d += `C${f(r)} ${f(y0 + ph * 0.8)} ${f(cx + pw * 0.25)} ${f(b)} ${f(cx + pw * 0.12)} ${f(b - ph * 0.04)}C${f(cx + pw * 0.05)} ${f(b - ph * 0.12)} ${f(cx - pw * 0.05)} ${f(b - ph * 0.12)} ${f(cx - pw * 0.12)} ${f(b - ph * 0.04)}`
+        + `C${f(cx - pw * 0.25)} ${f(b)} ${f(l)} ${f(y0 + ph * 0.8)} ${f(l + pw * 0.08)} ${f(y0 + ph * 0.45)}Z`;
+    }
+    return `<path d="${d}"/>`;
+  };
+  // Katze: vier Zehen ohne Krallen (Gepard mit Krallen), Ballen dreilappig
+  function cat(L, W, o = {}) {
+    const cx = W / 2, tw = W * 0.2, th = L * 0.27, pw = W * 0.58, ph = L * 0.5;
+    let s = pad(cx, L - ph, pw, ph, 3);
+    const toes = [[-0.37, 0.43, -18], [-0.12, 0.17, -5], [0.13, 0.13, 5], [0.38, 0.38, 18]];
+    toes.forEach(([dx, y, r]) => { const x = cx + dx * W, yy = y * L; s += ell(x, yy, tw / 2 * (o.slim ? 0.85 : 1), th / 2, r); if (o.claws) s += claw(x + Math.sin(r * Math.PI / 180) * th / 2, yy - th / 2, L * 0.1, r); });
+    return s;
+  }
+  // Hund/Hyäne: Krallen, Ballen zweilappig, äußere Zehen hinter den inneren
+  function dog(L, W, o = {}) {
+    const cx = W / 2, tw = W * 0.24, th = L * 0.26, pw = W * (o.pw || 0.5), ph = L * 0.4;
+    let s = pad(cx, L - ph, pw, ph, 2);
+    const toes = [[-0.33, 0.5, -12], [-0.12, 0.24, -4], [0.12, 0.24, 4], [0.33, 0.5, 12]];
+    toes.forEach(([dx, y, r]) => { const x = cx + dx * W, yy = y * L; s += ell(x, yy, tw / 2, th / 2, r); s += claw(x + Math.sin(r * Math.PI / 180) * th / 2, yy - th / 2 + 1, L * 0.1, r); });
+    return s;
+  }
+  // Marder/Otter: fünf Zehen im Bogen
+  function five(L, W, o = {}) {
+    const cx = W / 2, pw = W * 0.75, ph = L * 0.42;
+    let s = `<path d="M${f(cx - pw / 2)} ${f(L - ph * 0.6)}C${f(cx - pw / 2)} ${f(L - ph * 1.1)} ${f(cx + pw / 2)} ${f(L - ph * 1.1)} ${f(cx + pw / 2)} ${f(L - ph * 0.6)}C${f(cx + pw / 2)} ${f(L)} ${f(cx - pw / 2)} ${f(L)} ${f(cx - pw / 2)} ${f(L - ph * 0.6)}Z"/>`;
+    for (let i = 0; i < 5; i++) {
+      const a = (-50 + i * 25) * Math.PI / 180, R = L * 0.42, x = cx + Math.sin(a) * R * 1.05, y = L * 0.62 - Math.cos(a) * R;
+      const tr = W * 0.075, tl = L * (o.long ? 0.13 : 0.09);
+      s += ell(x, y - (i === 0 || i === 4 ? -L * 0.05 : 0), tr, tl, a * 180 / Math.PI);
+      if (o.claws) s += claw(x + Math.sin(a) * tl, y - Math.cos(a) * tl, L * o.claws, a * 180 / Math.PI);
+    }
+    return s;
+  }
+  // Paarhufer: zwei Klauenhälften; p = Spitzheit 0..1, gap = Spalt, splay = Spreizung
+  function cloven(L, W, o = {}) {
+    const p = o.p ?? 0.5, gap = W * (o.gap ?? 0.08), hw = (W - gap) / 2, cx = W / 2;
+    const half = side => {
+      const x0 = cx + side * gap / 2, xo = x0 + side * hw, tx = x0 + side * hw * (0.12 + 0.3 * (1 - p));
+      return `<path d="M${f(tx)} 0C${f(x0 + side * hw * (0.55 + 0.4 * (1 - p)))} ${f(L * 0.01)} ${f(xo)} ${f(L * (0.12 + 0.2 * p))} ${f(xo)} ${f(L * 0.6)}C${f(xo)} ${f(L * 0.9)} ${f(xo - side * hw * 0.25)} ${f(L)} ${f(x0 + side * hw * 0.5)} ${f(L)}C${f(x0 + side * hw * 0.15)} ${f(L)} ${f(x0)} ${f(L * 0.93)} ${f(x0)} ${f(L * 0.8)}L${f(x0)} ${f(L * 0.22)}C${f(x0)} ${f(L * 0.08)} ${f(tx - side * hw * 0.04)} ${f(L * 0.01)} ${f(tx)} 0Z" transform="rotate(${f(side * (o.splay || 0))} ${f(x0)} ${f(L)})"/>`;
+    };
+    let s = half(-1) + half(1);
+    if (o.heel) s += `<path class="in" d="M${f(cx - W * 0.42)} ${f(L * 0.78)}Q${f(cx - W * 0.3)} ${f(L * 0.95)} ${f(cx - W * 0.1)} ${f(L * 0.96)}M${f(cx + W * 0.42)} ${f(L * 0.78)}Q${f(cx + W * 0.3)} ${f(L * 0.95)} ${f(cx + W * 0.1)} ${f(L * 0.96)}"/>`;
+    if (o.dew) s += ell(cx - W * 0.36, L * 1.18, W * 0.09, L * 0.07) + ell(cx + W * 0.36, L * 1.18, W * 0.09, L * 0.07);
+    return s;
+  }
+  // Pferd/Zebra: Huf mit Strahl
+  function hoof(L, W) {
+    const cx = W / 2;
+    return `<path d="M${f(cx)} 0C${f(W * 1.02)} 0 ${f(W)} ${f(L * 0.55)} ${f(W * 0.88)} ${f(L)}L${f(W * 0.68)} ${f(L)}C${f(W * 0.72)} ${f(L * 0.62)} ${f(W * 0.7)} ${f(L * 0.2)} ${f(cx)} ${f(L * 0.17)}C${f(W * 0.3)} ${f(L * 0.2)} ${f(W * 0.28)} ${f(L * 0.62)} ${f(W * 0.32)} ${f(L)}L${f(W * 0.12)} ${f(L)}C0 ${f(L * 0.55)} ${f(-W * 0.02)} 0 ${f(cx)} 0Z"/>`
+      + `<path d="M${f(cx)} ${f(L * 0.38)}L${f(W * 0.62)} ${f(L * 0.95)}L${f(W * 0.38)} ${f(L * 0.95)}Z"/>`;
+  }
+  // Elefant: rund (vorn) bzw. oval (hinten) mit Rissmuster
+  function ele(L, W) {
+    const cx = W / 2, cy = L / 2; let s = ell(cx, cy, W / 2, L / 2);
+    let c = ""; for (let i = 0; i < 14; i++) { const a = i * 2.4, r1 = 0.15 + (i % 3) * 0.2, r2 = r1 + 0.22;
+      c += `M${f(cx + Math.cos(a) * W / 2 * r1)} ${f(cy + Math.sin(a) * L / 2 * r1)}L${f(cx + Math.cos(a + 0.3) * W / 2 * r2)} ${f(cy + Math.sin(a + 0.3) * L / 2 * r2)}`; }
+    s += `<path class="in" d="${c}"/>`;
+    for (let i = 0; i < 4; i++) { const a = (-50 + i * 33) * Math.PI / 180; s += `<path class="in" d="M${f(cx + Math.sin(a) * W * 0.44)} ${f(cy - Math.cos(a) * L * 0.44)}l${f(Math.sin(a) * 6)} ${f(-Math.cos(a) * 6)}"/>`; }
+    return s;
+  }
+  // Nashorn: drei Zehen; notch = W-Kerbe hinten (Breitmaul)
+  function rhino(L, W, o = {}) {
+    const cx = W / 2, pw = W * 0.66, top = L * 0.3;
+    let d = `M${f(cx - pw / 2)} ${f(top + L * 0.1)}Q${f(cx)} ${f(top - L * 0.06)} ${f(cx + pw / 2)} ${f(top + L * 0.1)}C${f(cx + pw * 0.62)} ${f(L * 0.75)} ${f(cx + pw * 0.4)} ${f(L)} ${f(cx + pw * 0.18)} ${f(L)}`;
+    d += o.notch ? `Q${f(cx + pw * 0.06)} ${f(L)} ${f(cx)} ${f(L * 0.9)}Q${f(cx - pw * 0.06)} ${f(L)} ${f(cx - pw * 0.18)} ${f(L)}` : `Q${f(cx)} ${f(L * 1.04)} ${f(cx - pw * 0.18)} ${f(L)}`;
+    d += `C${f(cx - pw * 0.4)} ${f(L)} ${f(cx - pw * 0.62)} ${f(L * 0.75)} ${f(cx - pw / 2)} ${f(top + L * 0.1)}Z`;
+    return `<path d="${d}"/>` + ell(cx, L * 0.13, W * 0.2, L * 0.13) + ell(W * 0.13, L * 0.36, W * 0.13, L * 0.14, -25) + ell(W * 0.87, L * 0.36, W * 0.13, L * 0.14, 25);
+  }
+  function hippo(L, W) {
+    const cx = W / 2; let s = ell(cx, L * 0.66, W * 0.3, L * 0.3);
+    [[-0.36, 0.42, -30], [-0.13, 0.16, -8], [0.13, 0.16, 8], [0.36, 0.42, 30]].forEach(([dx, y, r]) => s += ell(cx + dx * W, y * L, W * 0.14, L * 0.16, r));
+    return s;
+  }
+  // Pavian: Hand (vorn) bzw. Fuß (hinten)
+  function primate(L, W, o = {}) {
+    const cx = W / 2, palm = o.foot ? 0.62 : 0.5;
+    let s = `<path d="M${f(W * 0.12)} ${f(L * (1 - palm))}Q${f(cx)} ${f(L * (1 - palm) - L * 0.05)} ${f(W * 0.92)} ${f(L * (1 - palm))}Q${f(W * 0.95)} ${f(L * 0.92)} ${f(cx + W * 0.1)} ${f(L)}Q${f(W * 0.15)} ${f(L)} ${f(W * 0.12)} ${f(L * (1 - palm))}Z"/>`;
+    [0.22, 0.42, 0.62, 0.82].forEach((x, i) => s += ell(W * x, L * (1 - palm) - L * (0.13 + (i === 1 || i === 2 ? 0.03 : 0)), W * 0.075, L * 0.12));
+    s += o.foot ? ell(W * 0.0, L * 0.62, W * 0.08, L * 0.15, -40) : ell(W * 0.02, L * 0.62, W * 0.075, L * 0.1, -50);
+    return s;
+  }
+  // Erdferkel vorn: vier spatenförmige Zehen
+  function spade(L, W) {
+    const cx = W / 2; let s = ell(cx, L * 0.75, W * 0.32, L * 0.22);
+    [[-0.32, 0.38, -12], [-0.11, 0.25, -4], [0.11, 0.25, 4], [0.32, 0.4, 12]].forEach(([dx, y, r]) => s += ell(cx + dx * W, y * L, W * 0.1, L * 0.22, r));
+    return s;
+  }
+  // Strauß: zwei Zehen
+  function ostrich(L, W) {
+    return `<path d="M${f(W * 0.3)} ${f(L * 0.06)}C${f(W * 0.55)} 0 ${f(W * 0.62)} ${f(L * 0.4)} ${f(W * 0.6)} ${f(L * 0.75)}C${f(W * 0.58)} ${f(L * 1.02)} ${f(W * 0.12)} ${f(L * 1.02)} ${f(W * 0.12)} ${f(L * 0.75)}C${f(W * 0.12)} ${f(L * 0.4)} ${f(W * 0.12)} ${f(L * 0.1)} ${f(W * 0.3)} ${f(L * 0.06)}Z"/>`
+      + claw(W * 0.33, L * 0.05, L * 0.06, 0)
+      + `<path d="M${f(W * 0.82)} ${f(L * 0.32)}C${f(W * 1)} ${f(L * 0.35)} ${f(W * 0.98)} ${f(L * 0.6)} ${f(W * 0.9)} ${f(L * 0.75)}C${f(W * 0.82)} ${f(L * 0.85)} ${f(W * 0.66)} ${f(L * 0.8)} ${f(W * 0.68)} ${f(L * 0.65)}C${f(W * 0.7)} ${f(L * 0.45)} ${f(W * 0.72)} ${f(L * 0.32)} ${f(W * 0.82)} ${f(L * 0.32)}Z"/>`;
+  }
+  const SH = { cat, dog, five, cloven, hoof, ele, rhino, hippo, primate, spade, ostrich };
+  // feet: [[Label, Form, Länge cm, Breite cm, Optionen], ...]
+  function svg(feet) {
+    const pad = 12, mm = feet.map(([, , L, W, o]) => [L * 10, W * 10, o && o.dew ? 1.3 : 1]);
+    const M = Math.max(...mm.map(m => m[0])), fs = Math.max(4, M * 0.085), gap2 = fs * 3.2;
+    const H = Math.max(...mm.map(m => m[0] * (m[2] || 1))) + fs * 2.2 + pad;
+    let x = pad, body = "";
+    feet.forEach(([lab, sh, L, W, o], i) => {
+      const [l, w] = mm[i];
+      body += `<g transform="translate(${f(x)} ${f(pad)})"><g class="tk">${SH[sh](l, w, o || {})}</g><text x="${f(w / 2)}" y="${f(H - pad)}" class="tl" style="font-size:${f(fs)}px">${lab}</text>`
+        + `<path class="dim" d="M${f(w + fs * 0.4)} 0v${f(l)}"/><text class="dt" style="font-size:${f(fs * 0.9)}px" x="${f(w + fs * 0.7)}" y="${f(l / 2 + fs * 0.3)}">${String(L).replace(".", ",")} cm</text></g>`;
+      x += w + gap2 + fs * 2;
+    });
+    const Wt = x - gap2 + fs * 1.8 + pad, Ht = H + pad, g = M < 260 ? 10 : 100, id = "gr" + g;
+    const grid = `<pattern id="${id}" width="${g}" height="${g}" patternUnits="userSpaceOnUse"><path d="M${g} 0H0V${g}" class="gl" style="stroke-width:${f(M / 500)}"/></pattern>`;
+    return `<svg class="trk" viewBox="0 0 ${f(Wt)} ${f(Ht)}" role="img" aria-label="Trittsiegel, Zeichnung"><defs>${grid}</defs><rect width="100%" height="100%" class="sand"/><rect width="100%" height="100%" fill="url(#${id})"/>${body}<text class="gt" x="${f(Wt - 3)}" y="${f(Ht - 3)}" style="font-size:${f(fs * 0.7)}px">Raster ${g === 10 ? "1 cm" : "10 cm"}</text></svg>`;
+  }
+  return { svg };
+})();
+
+const TRK={"Löwe":{"feet":[["vorn","cat",13,13],["hinten","cat",12,11]],"size":"vorn ca. 12–14,5 × 12–14 cm (Männchen größer)","t":"Vier runde Zehen ohne Krallenabdruck, großer Hauptballen mit drei Lappen am Hinterrand. Vorderfuß breiter als Hinterfuß.","v":"Leopard: deutlich kleiner (8–10 cm). Hyäne: Krallen sichtbar, Ballen nur zweilappig.","hoof":false,"ph":{"src":"img/spur-lowe.jpg","by":"Laika ac","lic":"CC BY-SA 2.0","cap":"Löwenfährte im feuchten Boden","url":"https://commons.wikimedia.org/wiki/File:Lion_Tracks_(16139382080).jpg"}},"Leopard":{"feet":[["vorn","cat",9,9],["hinten","cat",9.5,8]],"size":"vorn ca. 8–10 × 8–9 cm","t":"Katzenspur ohne Krallen, rundlicher als beim Löwen; Ballen dreilappig. Läuft gern auf Wegen und Flussufern, oft einzeln.","v":"Junglöwen (½–1 Jahr) ähnlich groß, aber meist im Rudel. Tüpfelhyäne: Krallen, zweilappiger Ballen.","hoof":false,"ph":{"src":"img/spur-leopard.jpg","by":"Richard Mortel","lic":"CC BY 2.0","cap":"Ruaha-Nationalpark, Tansania","url":"https://commons.wikimedia.org/wiki/File:Leopard_tracks%2C_Ruaha_National_Park_(1)_(29022939005).jpg"}},"Gepard":{"feet":[["vorn","cat",7.5,6.5,{"claws":1,"slim":1}],["hinten","cat",7,5.5,{"claws":1,"slim":1}]],"size":"vorn ca. 7–8 × 6–7 cm","t":"Einzige Katze mit sichtbaren Krallen; Zehen schmaler und länger, Ballen dreilappig mit Längsrillen. Spur wirkt schmaler als beim Leopard.","v":"Wildhund/Schakal: Krallen auch, aber zweilappiger Ballen und symmetrische Form.","hoof":false,"ph":null},"Wüstenluchs / Karakal":{"feet":[["vorn","cat",5.5,5]],"size":"vorn ca. 5–6 × 4,5–5,5 cm","t":"Kleine Katzenspur ohne Krallen, Ballen dreilappig, recht rund.","v":"Serval: etwas länglicher, oft in feuchtem Grasland. Schakal: Krallen, zweilappiger Ballen.","hoof":false,"ph":null},"Serval":{"feet":[["vorn","cat",5.5,4.5]],"size":"vorn ca. 4,5–6 × 4–5 cm","t":"Länglich-ovale Katzenspur ohne Krallen; oft in Sumpf- und Grasland an Wasser.","v":"Karakal: runder, eher in trockenem Gelände.","hoof":false,"ph":null},"Afrikanische Wildkatze":{"feet":[["vorn","cat",3.5,3.2]],"size":"vorn ca. 3–4 × 3–3,5 cm","t":"Wie eine Hauskatze: vier Zehen ohne Krallen, dreilappiger Ballen.","v":"Hauskatzen und Mischlinge in Siedlungsnähe sind nicht zu unterscheiden.","hoof":false,"ph":null},"Afrikanischer Wildhund":{"feet":[["vorn","dog",7.5,6],["hinten","dog",7,5.5]],"size":"vorn ca. 7–8 × 5,5–6,5 cm","t":"Hundespur mit vier Zehen und Krallen; die beiden mittleren Zehen oft am Grund verbunden. Meist viele Spuren eines ganzen Rudels nebeneinander.","v":"Schabrackenschakal: deutlich kleiner. Tüpfelhyäne: größer, Vorderfuß viel breiter als Hinterfuß.","hoof":false,"ph":null},"Schabrackenschakal":{"feet":[["vorn","dog",5.5,4.3]],"size":"vorn ca. 5–6 × 4–4,5 cm","t":"Kleine, schlanke Hundespur mit Krallen, zweilappiger Ballen; zwischen den Zehen ein X-förmiger Freiraum.","v":"Haushund: meist größer und runder. Karakal: keine Krallen.","hoof":false,"ph":{"src":"img/spur-schabrackenschakal.jpg","by":"JMK","lic":"CC BY-SA 4.0","cap":"Morothotsekloof, Südafrika","url":"https://commons.wikimedia.org/wiki/File:Lupulella_mesomelas_mesomelas%2C_spoor%2C_Morothotsekloof%2C_a.jpg"}},"Tüpfelhyäne":{"feet":[["vorn","dog",10,9,{"pw":0.6}],["hinten","dog",9,7.5]],"size":"vorn ca. 9–11 × 8–10 cm, hinten kleiner","t":"Große Hundespur mit stumpfen Krallen; Vorderfuß deutlich größer und breiter als Hinterfuß, Ballen groß und zweilappig.","v":"Löwe/Leopard: keine Krallen, dreilappiger Ballen. Braune Hyäne: etwas kleiner, im Trockengebiet.","hoof":false,"ph":null},"Schabrackenhyäne (Braune Hyäne)":{"feet":[["vorn","dog",8.5,7.5,{"pw":0.58}],["hinten","dog",7.5,6]],"size":"vorn ca. 8–9 × 7–8 cm","t":"Wie Tüpfelhyäne, aber kleiner; meist einzeln, in Namib, Kalahari und an der Küste.","v":"Tüpfelhyäne: größer. Leopard: keine Krallen.","hoof":false,"ph":null},"Honigdachs":{"feet":[["vorn","five",5.5,5,{"claws":0.16,"long":1}],["hinten","five",8,5]],"size":"vorn ca. 5–6 cm (ohne Krallen), hinten ca. 8 cm","t":"Fünf Zehen; vorn sehr lange Grabkrallen, die weit vor den Zehen abdrücken. Breiter Ballen, Gang leicht einwärts.","v":"Erdferkel: spatenförmige Zehen, größer.","hoof":false,"ph":null},"Kap-Fingerotter":{"feet":[["vorn","five",7,7]],"size":"vorn ca. 6–8 × 6–8 cm","t":"Fünf fingerförmige Zehen ohne Krallen, keine Schwimmhäute; Spuren im Ufersand, oft mit Krabbenresten und Kot an Steinen.","v":"Fleckenhalsotter: kleiner, mit Krallen und Schwimmhäuten. Pavian: Hand mit Daumen.","hoof":false,"ph":{"src":"img/spur-kap-fingerotter.jpg","by":"M. Purves","lic":"CC BY-SA 3.0","cap":"Amanzimtoti River, KwaZulu-Natal (Otterart nicht angegeben)","url":"https://commons.wikimedia.org/wiki/File:Otter_Spoor_Amanzimtoti_River.JPG"}},"Afrikanischer Elefant":{"feet":[["vorn","ele",45,45],["hinten","ele",50,38]],"size":"vorn ca. 40–55 cm Durchmesser, hinten oval","t":"Große runde (vorn) bzw. ovale (hinten) Abdrücke mit feinem Rissmuster der Sohle; Zehennägel am Vorderrand. Faustregel: Umfang des Vorderfußes × 2 ≈ Schulterhöhe.","v":"Unverwechselbar.","hoof":true,"ph":{"src":"img/spur-afrikanischer-elefant.jpg","by":"Ikiwaner","lic":"GFDL 1.2","cap":"Fährtenzug im Etosha-Nationalpark, Namibia","url":"https://commons.wikimedia.org/wiki/File:Etosha_elefant_footprint.jpg"}},"Breitmaulnashorn":{"feet":[["vorn","rhino",28,25,{"notch":1}]],"size":"ca. 25–30 × 23–27 cm","t":"Drei Zehen (große Mittelzehe, zwei seitliche), Sohlenballen mit deutlicher W-förmiger Kerbe am Hinterrand; wirkt länglich.","v":"Spitzmaulnashorn: kleiner, Hinterrand rund. Flusspferd: vier Zehen.","hoof":true,"ph":null},"Spitzmaulnashorn":{"feet":[["vorn","rhino",23,21]],"size":"ca. 20–24 × 19–22 cm","t":"Drei Zehen, Hinterrand des Ballens rund (selten leicht eingekerbt); Spur insgesamt runder als beim Breitmaulnashorn.","v":"Breitmaulnashorn: W-Kerbe hinten, größer.","hoof":true,"ph":null},"Flusspferd":{"feet":[["vorn","hippo",25,24]],"size":"ca. 22–27 × 22–26 cm","t":"Vier fast gleich große Zehen um einen runden Ballen. Pfade vom Wasser ins Grasland, oft zweispurig mit Mittelwulst.","v":"Nashorn: drei Zehen. Elefant: rund, ohne Zehen.","hoof":true,"ph":{"src":"img/spur-flusspferd.jpg","by":"Bernard Dupont","lic":"CC BY-SA 2.0","cap":"Vier Zehen gut sichtbar","url":"https://commons.wikimedia.org/wiki/File:Hippo_Spoor_(32231772632).jpg"}},"Giraffe":{"feet":[["vorn","cloven",20,16,{"p":0.25,"gap":0.06}]],"size":"ca. 18–22 × 14–17 cm","t":"Sehr große Paarhufer-Spur, eckig mit abgerundeten Spitzen; weite Schrittlänge.","v":"Büffel: kleiner, runder. Elenantilope: deutlich kleiner.","hoof":true,"ph":null},"Steppenzebra":{"feet":[["vorn","hoof",12,11]],"size":"ca. 11–13 × 10–12 cm","t":"Einhufer: U-förmiger Hufrand mit dreieckigem Strahl in der Mitte, hinten offen.","v":"Bergzebra: schmaler, kleiner, in felsigem Gelände. Pferd/Esel ähnlich.","hoof":true,"ph":null},"Warzenschwein":{"feet":[["vorn","cloven",5.5,4.5,{"p":0.35,"dew":1}]],"size":"ca. 5–6 × 4–5 cm","t":"Kleine runde Paarhufer-Spur; vorn oft Abdrücke der Afterklauen. Typisch: Knie-Schleifspuren an Fressplätzen, Suhlen und Erdbaue.","v":"Ducker/Impala: spitzer, ohne Afterklauen.","hoof":true,"ph":null},"Afrikanischer Büffel":{"feet":[["vorn","cloven",13,13,{"p":0.1,"gap":0.1}]],"size":"ca. 12–14 × 12–14 cm","t":"Groß und rund wie beim Hausrind, Hälften mit stumpfen Spitzen. Meist viele Spuren und flache Kotfladen.","v":"Elenantilope: etwas kleiner, Spitzen eckiger. Giraffe: länger.","hoof":true,"ph":null},"Elenantilope":{"feet":[["vorn","cloven",11,9.5,{"p":0.3,"gap":0.1}]],"size":"ca. 10–12 × 9–10 cm","t":"Große, eckig-runde Paarhufer-Spur; Hälften oft leicht gespreizt.","v":"Büffel: runder, breiter. Kudu: spitzer, kleiner.","hoof":true,"ph":null},"Großer Kudu":{"feet":[["vorn","cloven",8.5,6.5,{"p":0.85}]],"size":"ca. 8–9 × 6–7 cm","t":"Herzförmig mit spitzen Hufen, hinten breit gerundet; im Busch oft einzeln oder in kleinen Gruppen.","v":"Oryx/Gnu: stumpfere Spitzen. Nyala/Buschbock: kleiner.","hoof":true,"ph":{"src":"img/spur-grosser-kudu.jpg","by":"Xocolatl","lic":"gemeinfrei","cap":"Abdrücke in Beton","url":"https://commons.wikimedia.org/wiki/File:HD_Abdruck_Kudu.jpg"}},"Rappenantilope":{"feet":[["vorn","cloven",9.5,7,{"p":0.55}]],"size":"ca. 9–10 × 7 cm","t":"Kräftige Spur mit mäßig spitzen Hufen, ähnlich der Pferdeantilope.","v":"Kudu: spitzer. Gnu: rundere Spitzen.","hoof":true,"ph":null},"Oryx / Spießbock":{"feet":[["vorn","cloven",9.5,7.5,{"p":0.35}]],"size":"ca. 9–10 × 7–8 cm","t":"Breite Spur mit stumpfen, leicht abgerundeten Spitzen; in Sand und Kalahari oft lange gerade Fährtenzüge.","v":"Gnu: ähnlich, aber oft in Herden. Kudu: spitzer.","hoof":true,"ph":{"src":"img/spur-oryx-spiessbock.jpg","by":"Patrick Alexander","lic":"CC0","cap":"New Mexico (dort eingeführte Oryx)","url":"https://commons.wikimedia.org/wiki/File:Oryx_gazella_tracks_-_Flickr_-_aspidoscelis.jpg"}},"Streifengnu":{"feet":[["vorn","cloven",9.5,7.5,{"p":0.25,"splay":3}]],"size":"ca. 9–10 × 7–8 cm","t":"Stumpfe, leicht gespreizte Hufe; meist sehr viele Spuren an Wasserstellen.","v":"Oryx: ähnlich. Büffel: größer, runder.","hoof":true,"ph":null},"Wasserbock":{"feet":[["vorn","cloven",8.5,6.5,{"p":0.6}]],"size":"ca. 8–9 × 6–7 cm","t":"Mittelgroße, recht spitze Spur nahe Gewässern.","v":"Kudu: sehr ähnlich, eher im Busch.","hoof":true,"ph":null},"Impala / Schwarzfersenantilope":{"feet":[["vorn","cloven",5.5,3.8,{"p":0.9,"gap":0.12}]],"size":"ca. 5–6 × 3,5–4 cm","t":"Schmale, spitze Herzform; meist viele Spuren einer Herde, oft mit kleinen Kotpellets an Latrinen.","v":"Springbock: noch schmaler, in offenen Trockengebieten. Buschbock: ähnlich groß.","hoof":true,"ph":{"src":"img/spur-impala-schwarzfersenantilope.jpg","by":"BBM Explorer","lic":"CC BY 2.0","cap":"","url":"https://commons.wikimedia.org/wiki/File:Impala_Tracks.jpg"}},"Springbock":{"feet":[["vorn","cloven",5,3.3,{"p":0.9,"gap":0.12}]],"size":"ca. 4,5–5,5 × 3–3,5 cm","t":"Schmale, sehr spitze Spur, oft in großer Zahl auf offenen Ebenen.","v":"Impala: etwas breiter, eher im Busch. Steinböckchen: kleiner.","hoof":true,"ph":null},"Kronenducker":{"feet":[["vorn","cloven",4,2.8,{"p":0.85}]],"size":"ca. 3,5–4,5 × 2,5–3 cm","t":"Kleine, spitze Herzspur, meist einzeln.","v":"Steinböckchen: noch kleiner und schmaler.","hoof":true,"ph":{"src":"img/spur-kronenducker.jpg","by":"JMK","lic":"CC BY-SA 4.0","cap":"Spitskop, Südafrika","url":"https://commons.wikimedia.org/wiki/File:Sylvicapra_grimmia%2C_spoor%2C_Spitskop%2C_a.jpg"}},"Steinböckchen":{"feet":[["vorn","cloven",3.3,2.3,{"p":0.95,"gap":0.1}]],"size":"ca. 3–3,5 × 2–2,5 cm","t":"Sehr kleine, schmale, spitze Spur; scharrt Kot in kleine Gruben.","v":"Klippspringer: stumpfe, runde Hufe auf Fels.","hoof":true,"ph":null},"Klippspringer":{"feet":[["vorn","cloven",3.2,2.7,{"p":0.05,"gap":0.06}]],"size":"ca. 3–3,5 × 2,5–3 cm","t":"Kleine, vorn abgerundete, fast zylindrische Hufe (läuft auf den Hufspitzen); nur in Felsgebiet.","v":"Steinböckchen/Ducker: spitz.","hoof":true,"ph":null},"Bärenpavian (Tschakma)":{"feet":[["Hand","primate",11,8],["Fuß","primate",16,8,{"foot":1}]],"size":"Hand ca. 10–12 cm, Fuß ca. 14–17 cm","t":"Hand und Fuß mit fünf Fingern/Zehen und abgespreiztem Daumen bzw. großer Zehe, ähnlich einer Menschenhand. Meist viele Spuren einer Gruppe.","v":"Meerkatzen: viel kleiner. Otter: Zehen ohne Daumen.","hoof":false,"ph":null},"Erdferkel":{"feet":[["vorn","spade",8,7],["hinten","five",11,9]],"size":"vorn ca. 7–9 cm, hinten ca. 10–12 cm","t":"Vorn vier spatenförmige Zehen mit kräftigen Nägeln, hinten fünf Zehen. Typisch: frisch aufgegrabene Termitenhügel und große Erdbaue.","v":"Stachelschwein: kleinere Zehen, Stachel-Schleifspuren.","hoof":false,"ph":{"src":"img/spur-erdferkel.jpg","by":"Tony Rebelo","lic":"CC BY-SA 4.0","cap":"","url":"https://commons.wikimedia.org/wiki/File:Southern_Aardvark_foot_print_(cropped).jpg"}},"Kap-Stachelschwein":{"feet":[["vorn","five",5,4.5],["hinten","five",8,5]],"size":"vorn ca. 5 cm, hinten ca. 8 cm","t":"Vorn vier, hinten fünf Zehen mit glattem, länglichem Ballen; oft verlorene schwarz-weiße Stacheln und Grabstellen nach Knollen.","v":"Honigdachs: lange Krallen vorn.","hoof":false,"ph":null},"Strauß":{"feet":[["Fuß","ostrich",18,11]],"size":"ca. 16–19 × 9–11 cm","t":"Nur zwei Zehen: eine große innere mit kräftiger Kralle und eine kleine äußere. Schritte bis über 3 m beim Laufen.","v":"Unverwechselbar.","hoof":false,"ph":null}};
 const REGIONS=[{"id":"NAN","name":"Nord-Namibia (Etosha, Kunene, Sambesi-Region)","short":"N-Namibia","c":1,"r":1},{"id":"BWN","name":"Nord-Botswana (Okavango, Chobe)","short":"N-Botswana","c":2,"r":1},{"id":"ZW","name":"Simbabwe","short":"Simbabwe","c":3,"r":1},{"id":"MZN","name":"Zentral-Mosambik (südl. des Sambesi)","short":"Z-Mosambik","c":4,"r":1},{"id":"NAS","name":"Süd-Namibia","short":"S-Namibia","c":1,"r":2},{"id":"BWS","name":"Süd-Botswana / Kalahari","short":"Kalahari","c":2,"r":2},{"id":"LP","name":"Limpopo / Mpumalanga (Krüger)","short":"Krüger","c":3,"r":2},{"id":"MZS","name":"Süd-Mosambik","short":"S-Mosambik","c":4,"r":2},{"id":"NC","name":"Nordkap (Kgalagadi, Oranje)","short":"Nordkap","c":1,"r":3},{"id":"HV","name":"Nordwest / Highveld (Pilanesberg, Madikwe)","short":"Highveld","c":2,"r":3},{"id":"KZ","name":"KwaZulu-Natal / Eswatini","short":"KZN/Eswatini","c":3,"r":3},{"id":"WC","name":"Westkap","short":"Westkap","c":1,"r":4},{"id":"EC","name":"Ostkap (Addo)","short":"Ostkap","c":2,"r":4},{"id":"LS","name":"Lesotho / Drakensberg","short":"Lesotho","c":3,"r":4}];
 const CATS={"mammal":["Raubkatzen","Hunde & Hyänen","Kleinraubtiere","Dickhäuter","Giraffe & Zebras","Schweine","Büffel & große Antilopen","Mittelgroße Antilopen","Kleinantilopen","Primaten","Kleinsäuger & Sonstige","Meeressäuger"],"bird":["Laufvögel, Hühnervögel & Trappen","Greifvögel & Geier","Eulen","Wasservögel","Kraniche & Watvögel","Tauben, Papageien & Turakos","Tokos, Racken & Eisvögel","Singvögel"],"reptile":["Krokodile & Schildkröten","Warane & Echsen","Chamäleons & Geckos","Kobras & Mambas","Vipern","Nattern & Pythons"],"amphibian":["Frösche & Kröten","Baum- & Riedfrösche"]};
 const LIST={"mammal":{"Raubkatzen":["Löwe","Leopard","Gepard","Wüstenluchs / Karakal","Serval","Afrikanische Wildkatze","Schwarzfußkatze"],"Hunde & Hyänen":["Afrikanischer Wildhund","Schabrackenschakal","Streifenschakal","Löffelhund","Kapfuchs","Tüpfelhyäne","Schabrackenhyäne (Braune Hyäne)","Erdwolf"],"Kleinraubtiere":["Honigdachs","Zorilla","Fleckenhalsotter","Kap-Fingerotter","Afrikanische Zibetkatze","Kleinfleck-Ginsterkatze","Großfleck-Ginsterkatze","Erdmännchen","Fuchsmanguste","Zebramanguste","Zwergmanguste","Schlankmanguste","Weißschwanzmanguste","Sumpfmanguste"],"Dickhäuter":["Afrikanischer Elefant","Breitmaulnashorn","Spitzmaulnashorn","Flusspferd"],"Giraffe & Zebras":["Giraffe","Steppenzebra","Bergzebra"],"Schweine":["Warzenschwein","Buschschwein"],"Büffel & große Antilopen":["Afrikanischer Büffel","Elenantilope","Großer Kudu","Rappenantilope","Pferdeantilope","Oryx / Spießbock","Streifengnu","Weißschwanzgnu","Leierantilope / Tsessebe","Kuhantilope","Wasserbock","Nyala","Sitatunga","Bless- / Buntbock"],"Mittelgroße Antilopen":["Impala / Schwarzfersenantilope","Springbock","Litschi-Moorantilope","Puku","Großriedbock","Bergriedbock","Buschbock","Rehantilope"],"Kleinantilopen":["Kronenducker","Rotducker","Blauducker","Steinböckchen","Kap-Greisbock","Sharpe-Greisbock","Kirk-Dikdik","Klippspringer","Oribi / Bleichböckchen"],"Primaten":["Bärenpavian (Tschakma)","Grüne Meerkatze","Weißkehlmeerkatze","Riesengalago","Steppengalago"],"Kleinsäuger & Sonstige":["Erdferkel","Steppenschuppentier","Klippschliefer","Kap-Stachelschwein","Springhase","Baumhörnchen","Kap-Borstenhörnchen","Buschhase"],"Meeressäuger":["Südafrikanischer Seebär","Südkaper (Südlicher Glattwal)","Buckelwal"]},"bird":{"Laufvögel, Hühnervögel & Trappen":["Strauß","Helmperlhuhn","Haubenperlhuhn","Swainsonfrankolin","Natalfrankolin","Rotschnabelfrankolin","Coquifrankolin","Riesentrappe","Gackeltrappe","Rotschopftrappe","Namaflughuhn"],"Greifvögel & Geier":["Schreiseeadler","Gaukler","Kampfadler","Kronenadler","Klippenadler","Raubadler","Schwarzbrust-Schlangenadler","Brauner Schlangenadler","Sekretär","Schmarotzermilan","Gleitaar","Singhabicht","Schakalbussard","Weißrückengeier","Ohrengeier","Kapgeier","Wollkopfgeier","Kappengeier","Bartgeier","Wanderfalke","Felsenfalke","Zwergfalke"],"Eulen":["Fleckenuhu","Milchuhu","Bindenfischeule","Schleiereule","Perlkauz","Südbüscheleule"],"Wasservögel":["Rosapelikan","Rosaflamingo","Zwergflamingo","Riesenreiher","Graureiher","Schwarzkopfreiher","Silberreiher","Kuhreiher","Glockenreiher","Hammerkopf","Sattelstorch","Marabu","Nimmersatt","Klaffschnabel","Abdimstorch","Heiliger Ibis","Hagedasch","Afrikanischer Löffler","Nilgans","Sporngans","Witwenpfeifgans","Gelbschnabelente","Weißbrustkormoran","Riedscharbe","Afrikanischer Schlangenhalsvogel","Brillenpinguin"],"Kraniche & Watvögel":["Kronenkranich","Klunkerkranich","Paradieskranich","Blaustirn-Blatthühnchen","Waffenkiebitz","Kronenkiebitz","Stelzenläufer","Säbelschnäbler","Dreiband-Regenpfeifer","Wassertriel","Kaptriel"],"Tauben, Papageien & Turakos":["Kapturteltaube","Senegaltaube","Halbmondtaube","Guineataube","Grüne Fruchttaube","Helmturako","Glanzhaubenturako","Graulärmvogel","Goldbugpapagei","Rosenköpfchen"],"Tokos, Racken & Eisvögel":["Grautoko","Rotschnabeltoko","Südlicher Gelbschnabeltoko","Kronentoko","Bradfieldtoko","Monteirotoko","Trompeterhornvogel","Südlicher Hornrabe","Gabelracke","Strichelracke","Senegalliest","Graukopfliest","Malachiteisvogel","Graufischer","Riesenfischer","Zwergspint","Karminspint","Schwalbenschwanzspint","Bienenfresser","Wiedehopf","Baumhopf","Rotzügel-Mausvogel","Braunflügel-Mausvogel","Weißrücken-Mausvogel","Haubenbartvogel"],"Singvögel":["Rotschulter-Glanzstar","Grünschwanz-Glanzstar","Rotschwingenstar","Lappenstar","Rotschnabel-Madenhacker","Gelbschnabel-Madenhacker","Blutschnabelweber","Kapweber","Maskenweber","Siedelweber","Büffelweber","Oryxweber","Kapsperling","Graukopfsperling","Gabelschwanzdrongo","Fiskalwürger","Elsterwürger","Weißscheitelwürger","Graubülbül","Kaprötel","Kapbrillenvogel","Malachit-Nektarvogel","Weißbauch-Nektarvogel","Bindennektarvogel","Kap-Honigfresser","Dominikanerwitwe","Paradieswitwe","Angolaschmetterlingsfink","Granatastrild","Elfenastrild","Wellenastrild","Mosambikgirlitz","Kapstelze","Gelbkehl-Großsporn","Rauchschwalbe"]},"reptile":{"Krokodile & Schildkröten":["Nilkrokodil","Pantherschildkröte","Speke-Gelenkschildkröte","Starrbrust-Pelomedusenschildkröte","Unechte Karettschildkröte","Lederschildkröte"],"Warane & Echsen":["Nilwaran","Weißkehlwaran","Südliche Felsagame","Blaukopf-Baumagame","Namib-Felsagame","Augrabies-Plattgürtelechse","Riesengürtelschweif","Panzergürtelschweif","Riesenschildechse","Schaufelschnauzen-Eidechse","Streifenskink"],"Chamäleons & Geckos":["Lappenchamäleon","Namaqua-Chamäleon","Namibgecko (Schwimmfußgecko)","Riesen-Bodengecko","Bellender Gecko"],"Kobras & Mambas":["Schwarze Mamba","Grüne Mamba","Kapkobra","Mosambik-Speikobra","Zebra-Speikobra","Uräusschlange (Schnauzenkobra)","Ringhalskobra (Rinkhals)"],"Vipern":["Puffotter","Gabunviper","Hornpuffotter","Zwergpuffotter"],"Nattern & Pythons":["Boomslang","Vogelnatter","Felsenpython","Eierschlange"]},"amphibian":{"Frösche & Kröten":["Afrikanischer Ochsenfrosch","Pantherkröte","Glatter Krallenfrosch","Gebänderter Gummifrosch","Wüstenregenfrosch","Tafelberg-Geisterfrosch"],"Baum- & Riedfrösche":["Graulaubfrosch (Schaumnestfrosch)","Marmorierter Riedfrosch","Senegal-Rennfrosch (Kassina)"]}};
@@ -244,8 +380,8 @@ function render() {
   if (ui.tab === "mappe") renderMappe(); else if (ui.tab === "names") renderNames(); else renderAll();
 }
 
-function thumbStyle(s) { const own = photos(s.id)[0], r = REF[s.name] && REF[s.name][0];
-  return own ? `style="background-image:url(${own.img})"` : r ? `style="background-image:url(${r.src});background-position:${r.pos || "50% 50%"}"` : ""; }
+function thumbStyle(s) { const r = REF[s.name] && REF[s.name][0];
+  return r ? `style="background-image:url(${r.src});background-position:${r.pos || "50% 50%"}"` : ""; }
 function initials(n) { return esc(n.replace(/[^A-Za-zÄÖÜäöü ]/g, "").split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("")); }
 
 function renderAll() {
@@ -308,12 +444,13 @@ function renderMappe() {
     const l = seen.filter(s => s.cls === cls);
     html += `<h2>${CLS[cls]} · ${l.length}/${SPECIES.filter(s => s.cls === cls).length}</h2>`;
     html += l.length ? l.sort((a, b) => (store.seen[b.id].date || "").localeCompare(store.seen[a.id].date || "")).map(s => `
-      <div class="entry"><div class="h"><b data-open="${s.id}">${esc(s.name)}${enOf(s) ? `<div class="en">${esc(enOf(s))}</div>` : ""}</b><span class="note">${esc(s.cat)}</span></div>${noteFields(s.id)}</div>`).join("")
+      <div class="entry"><div class="h"><b data-open="${s.id}">${esc(s.name)}${enOf(s) ? `<div class="en">${esc(enOf(s))}</div>` : ""}</b><span class="note">${esc(s.cat)}</span></div>${photos(s.id).length ? `<div class="ownstrip" data-own="${s.id}">${photos(s.id).map((p, n) => `<img src="${p.img}" data-n="${n}" alt="Eigenes Foto">`).join("")}</div>` : ""}${noteFields(s.id)}</div>`).join("")
       : `<div class="empty">Noch nichts abgehakt. Tippe in der Übersicht auf den Kreis einer Art.</div>`;
   }
   app.innerHTML = html;
   bindNotes(app);
   app.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openDetail(b.dataset.open));
+  app.querySelectorAll(".ownstrip").forEach(st => st.querySelectorAll("img").forEach(im => im.onclick = () => openLB(photos(st.dataset.own).map(p => ({ src: p.orig || p.img, cap: "Eigenes Foto · " + byId[st.dataset.own].name })), +im.dataset.n)));
   app.querySelector("#exp").onclick = exportData;
   app.querySelector("#imp").onchange = e => { const f = e.target.files[0]; if (f) f.text().then(importText); };
   app.querySelector("#pst").onclick = () => { const io = app.querySelector("#io"); io.innerHTML = `<div class="box"><label class="l">Gesicherten Text hier einfügen (wird mit deinen Daten zusammengeführt)</label><textarea id="pin" rows="4"></textarea><div class="bar" style="margin-top:8px"><button class="btn pri" id="pgo">Laden</button></div></div>`; io.querySelector("#pgo").onclick = () => importText(io.querySelector("#pin").value); };
@@ -365,20 +502,52 @@ function minePhotos(id, split) {
   const render = ([sx, label]) => {
     const items = list.map((p, n) => [p, n]).filter(([p]) => !split || (p.sx || "") === sx), c = items.length;
     return `<div class="pgrp">${label ? `<div class="pgh">${label}</div>` : ""}
-      ${c ? `<div class="photos">${items.map(([p, n]) => `<figure class="rf"><div class="pi"><img src="${p.img}" alt="Eigenes Foto"></div>
+      ${c ? `<div class="photos">${items.map(([p, n]) => `<figure class="rf"><div class="pi"><img src="${p.img}" data-own="${n}" alt="Eigenes Foto"></div>
         <div class="pact"><button class="btn" data-crop="${n}">Ausschnitt</button><button class="btn" data-del="${n}">Entfernen</button></div></figure>`).join("")}</div>` : ""}
       ${c < MAXP ? `<label class="addb">+ ${c ? "Weiteres Bild" : "Bild hinzufügen"} <span>${c}/${MAXP}</span><input type="file" accept="image/*" data-up="${sx}" hidden></label>` : `<div class="note">${c}/${MAXP} Bilder</div>`}</div>`;
   };
   return `<div class="pwrap ${split ? "split" : ""}">${main.map(render).join("")}</div>${rest.map(render).join("")}`;
 }
+const ICO_PAW = `<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><ellipse cx="5.5" cy="10.5" rx="2.1" ry="2.7"/><ellipse cx="9.5" cy="6" rx="2.1" ry="2.8"/><ellipse cx="14.5" cy="6" rx="2.1" ry="2.8"/><ellipse cx="18.5" cy="10.5" rx="2.1" ry="2.7"/></svg>`;
+const ICO_HOOF = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3C7 3 6 9 6.5 14c.3 3.5 1.6 6 3.3 6 1 0 1.2-1 1.2-2V3zM13 3c4 0 5 6 4.5 11-.3 3.5-1.6 6-3.3 6-1 0-1.2-1-1.2-2V3z"/></svg>`;
+function trackHtml(n) {
+  const t = TRK[n];
+  return `<div class="trkp"><div class="tw"><div>${TD.svg(t.feet)}<div class="note" style="margin-top:4px">Schematische Zeichnung, Maße in cm (Richtwerte)</div></div>
+    ${t.ph ? `<figure><img src="${t.ph.src}" alt="Fährte ${esc(n)}"><figcaption>${esc(t.ph.cap || "")}${t.ph.cap ? "<br>" : ""}<a href="${esc(t.ph.url)}" target="_blank" rel="noopener">Foto: ${esc(t.ph.by)}, ${esc(t.ph.lic)}</a></figcaption></figure>` : `<div class="note">Kein freies Fährtenfoto gefunden.</div>`}</div>
+    <p><b>Größe:</b> ${esc(t.size)}</p><p><b>Merkmale:</b> ${esc(t.t)}</p><p><b>Verwechslung:</b> ${esc(t.v)}</p>
+    <p class="note">Maße schwanken stark mit Boden, Alter und Gangart; im weichen Sand wirkt eine Spur größer.</p></div>`;
+}
+function bindTrack(p, n) {
+  const t = TRK[n], items = [{ svg: p.querySelector("svg.trk").outerHTML, cap: "Schematische Zeichnung · " + n + " · " + t.size }];
+  if (t.ph) items.push({ src: t.ph.src, cap: "Fährte " + n + " · Foto: " + t.ph.by + ", " + t.ph.lic });
+  p.querySelector("svg.trk").onclick = () => openLB(items, 0);
+  const im = p.querySelector("img"); if (im) im.onclick = () => openLB(items, 1);
+}
+let LB = { items: [], i: 0 };
+function openLB(items, i) {
+  let lb = document.getElementById("lb");
+  if (!lb) { lb = document.createElement("div"); lb.id = "lb"; lb.innerHTML = `<div class="lbi"></div><div class="lbc"></div><button class="x" aria-label="Schließen">×</button><button class="pv" aria-label="Zurück">‹</button><button class="nx" aria-label="Weiter">›</button>`; document.body.appendChild(lb);
+    lb.querySelector(".x").onclick = closeLB; lb.querySelector(".pv").onclick = e => { e.stopPropagation(); showLB(LB.i - 1); }; lb.querySelector(".nx").onclick = e => { e.stopPropagation(); showLB(LB.i + 1); };
+    lb.onclick = e => { if (e.target === lb || e.target.classList.contains("lbi")) closeLB(); };
+    let x0 = null; lb.addEventListener("touchstart", e => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+    lb.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 60) showLB(LB.i + (dx < 0 ? 1 : -1)); x0 = null; });
+    document.addEventListener("keydown", e => { if (!lb.classList.contains("open")) return; if (e.key === "Escape") closeLB(); if (e.key === "ArrowLeft") showLB(LB.i - 1); if (e.key === "ArrowRight") showLB(LB.i + 1); }); }
+  LB = { items, i }; lb.classList.add("open"); showLB(i);
+}
+function showLB(i) {
+  const lb = document.getElementById("lb"), n = LB.items.length; LB.i = (i + n) % n; const it = LB.items[LB.i];
+  lb.querySelector(".lbi").innerHTML = it.svg || `<img src="${it.src}" alt="">`; lb.querySelector(".lbc").textContent = it.cap || "";
+  lb.querySelectorAll(".pv,.nx").forEach(b => b.style.display = n > 1 ? "" : "none");
+}
+function closeLB() { const lb = document.getElementById("lb"); if (lb) { lb.classList.remove("open"); lb.querySelector(".lbi").innerHTML = ""; } }
 function openDetail(id, keep) {
   const s = byId[id], d = s.d, y = sheet.scrollTop;
   const split = d ? d.dimorph : true;
   const commons = "https://commons.wikimedia.org/w/index.php?search=" + encodeURIComponent((d && d.sci.split(" (")[0]) || s.name);
   let body = (d && d.gef >= 2 ? `<div class="warn g${d.gef}">${d.gef === 3 ? "Lebensgefährlich" : "Vorsicht"}: ${esc((d.facts.find(f => f[0] === "Gift / Gefahr") || ["", ""])[1])}</div>` : "") + `<div class="sci">${d ? esc(d.sci) + " · " + esc(d.en) + (d.af ? " · " + esc(d.af) : "") : esc(s.cat)}</div>
-  ${REF[s.name] ? `<div class="photos">${REF[s.name].map(r => `<figure class="rf"><div class="pi"><img src="${r.src}" style="object-position:${r.pos || "50% 50%"}" alt="${esc(s.name + " " + r.sx)}">${r.sx ? `<span class="sx">${esc(r.sx)}</span>` : ""}</div><figcaption>${r.cap ? esc(r.cap) + "<br>" : ""}<a href="${esc(r.url)}" target="_blank" rel="noopener">Foto: ${esc(r.by)}, ${esc(r.lic)}</a></figcaption></figure>`).join("")}</div>` : ""}
+  ${REF[s.name] ? `<div class="photos">${REF[s.name].map(r => `<figure class="rf"><div class="pi"><img src="${r.src}"${r.big ? ` data-big="${r.big}"` : ""} style="object-position:${r.pos || "50% 50%"}" alt="${esc(s.name + " " + r.sx)}">${r.sx ? `<span class="sx">${esc(r.sx)}</span>` : ""}</div><figcaption>${r.cap ? esc(r.cap) + "<br>" : ""}<a href="${esc(r.url)}" target="_blank" rel="noopener">Foto: ${esc(r.by)}, ${esc(r.lic)}</a></figcaption></figure>`).join("")}</div>` : ""}
   <div class="note" style="margin-top:6px"><a href="${commons}" target="_blank" rel="noopener">Weitere Vergleichsfotos auf Wikimedia Commons (online)</a>${d ? " · Buch: " + esc(d.book) : ""}</div>
-  <details class="mine" ${photos(id).length ? "open" : ""}><summary>Meine Fotos${photos(id).length ? ` (${photos(id).length})` : ""}</summary>${minePhotos(id, split)}</details>`;
+  <div class="mrow"><details class="mine" ${photos(id).length ? "open" : ""}><summary>Meine Fotos${photos(id).length ? ` (${photos(id).length})` : ""}</summary>${minePhotos(id, split)}</details>${TRK[s.name] ? `<button class="trkb" id="trkb" aria-expanded="false">${TRK[s.name].hoof ? ICO_HOOF : ICO_PAW}Spuren</button>` : ""}</div><div id="trkp"></div>`;
   if (d) {
     const hasSplit = d.facts.some(f => f.length === 3);
     body += `<table class="facts">${hasSplit ? `<thead><tr><th></th><th>♂︎ Männchen</th><th>♀︎ Weibchen</th></tr></thead>` : ""}<tbody>` +
@@ -398,6 +567,10 @@ function openDetail(id, keep) {
   sheet.querySelector("#dtick").onclick = () => { toggleSeen(id); openDetail(id); };
   bindNotes(sheet);
   if (d) bindMap(sheet, d.map);
+  const tb = sheet.querySelector("#trkb");
+  if (tb) tb.onclick = () => { const p = sheet.querySelector("#trkp"), on = !tb.classList.contains("on"); tb.classList.toggle("on", on); tb.setAttribute("aria-expanded", on); p.innerHTML = on ? trackHtml(s.name) : ""; if (on) bindTrack(p, s.name); };
+  sheet.querySelectorAll(".photos .rf img:not([data-own])").forEach((im, n, all) => im.onclick = () => openLB([...all].map(i => ({ src: i.dataset.big || i.src, cap: (i.closest("figure").querySelector("figcaption") || {}).textContent || "" })), n));
+  sheet.querySelectorAll("img[data-own]").forEach(im => im.onclick = () => openLB(photos(id).map(p => ({ src: p.orig || p.img, cap: "Eigenes Foto" })), +im.dataset.own));
   sheet.querySelectorAll("[data-up]").forEach(up => up.onchange = () => addPhoto(id, up.files[0], up.dataset.up));
   sheet.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const l = photos(id).slice(); l.splice(+b.dataset.del, 1); PHOTOS.set(id, l); persistPhotos(id); openDetail(id, true); });
   sheet.querySelectorAll("[data-crop]").forEach(b => b.onclick = () => { const l = photos(id), p = l[+b.dataset.crop];
