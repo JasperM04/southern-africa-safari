@@ -1,0 +1,19 @@
+<!DOCTYPE html><meta charset=utf-8><title>lade</title><style>body{margin:0;background:#0f0;overflow:hidden;color:#0f0;font:8px sans-serif}canvas{position:absolute}</style><script>
+const I=[["622072387",".04,0,.85,.66"],["765269443","0,.2,.88,.6"],["629135851","0,0,1,1"]],s=+new URLSearchParams(location.search).get("s"),W=636,H=477,DB=JSON.parse(localStorage.flug);
+function box(im){const n=80,c=document.createElement("canvas");c.width=n;c.height=n;const t=c.getContext("2d");t.drawImage(im,0,0,n,n);const d=t.getImageData(0,0,n,n).data,P=(x,y)=>[0,1,2].map(k=>d[(y*n+x)*4+k]),B=[];for(let i=0;i<n;i++)B.push(P(i,0),P(i,n-1),P(0,i),P(n-1,i));
+ // Hintergrund je Zelle bilinear aus den vier Ecken
+ const Q=(a,b)=>[0,1,2].map(k=>{const v=[];for(let i=0;i<6;i++)for(let j=0;j<6;j++)v.push(P(a?n-1-i:i,b?n-1-j:j)[k]);return v.sort((x,y)=>x-y)[18]}),q=[Q(0,0),Q(1,0),Q(0,1),Q(1,1)];
+ const X=[],Y=[];for(let y=2;y<n-2;y++)for(let x=2;x<n-2;x++){const u=x/n,v=y/n,p=P(x,y);const D=Math.max(...[0,1,2].map(k=>Math.abs(p[k]-((q[0][k]*(1-u)+q[1][k]*u)*(1-v)+(q[2][k]*(1-u)+q[3][k]*u)*v))));if(D>42){X.push(x);Y.push(y)}}
+ if(X.length<12)return[0,0,1,1];X.sort((a,b)=>a-b);Y.sort((a,b)=>a-b);const e=Math.floor(X.length*.003);return[X[e]/n,Y[e]/n,(X[X.length-1-e]-X[e]+1)/n,(Y[Y.length-1-e]-Y[e]+1)/n]}
+(async()=>{const out=[];await Promise.all(I.slice(s,s+6).map(async([id,bx],i)=>{const x=DB[id];if(!x){out[i]=s+i+"|FEHLT "+id;return}const im=new Image;im.crossOrigin="anonymous";im.src=x.u.replace("/small.","/large.");try{await im.decode()}catch(e){out[i]=s+i+"|LADEFEHLER";return}
+ const iw=im.naturalWidth,ih=im.naturalHeight,full=bx=="0,0,1,1",b=bx?bx.split(",").map(Number):box(im);let w=b[2]*iw,h=b[3]*ih,cx=(b[0]+b[2]/2)*iw,cy=(b[1]+b[3]/2)*ih;
+ let vw,vh;if(full){vw=Math.min(iw,ih*4/3);vh=vw*3/4}else{const m=1.12;vw=Math.max(w*m,h*m*4/3);vh=vw*3/4;
+  if(vw<=iw){cx=Math.min(Math.max(cx,vw/2),iw-vw/2)}else cx=Math.abs(cx-iw/2)<iw*.1?iw/2:cx;if(vh<=ih)cy=Math.min(Math.max(cy,vh/2),ih-vh/2)}
+ const L=cx-vw/2,T=cy-vh/2,k=W/vw,c=document.createElement("canvas");c.width=W;c.height=H;c.style.left=i%3*(W+4)+"px";c.style.top=(i/3|0)*(H+4)+"px";const t=c.getContext("2d");t.imageSmoothingQuality="high";
+ const X0=-L*k,Y0=-T*k,X1=(iw-L)*k,Y1=(ih-T)*k;t.drawImage(im,X0,Y0,iw*k,ih*k);
+ // Ränder außerhalb des Fotos: Randstreifen gespiegelt und weichgezeichnet fortsetzen
+ if(X0>0)t.drawImage(im,1,0,3,ih,-20,Y0-10,X0+24,ih*k+20);if(X1<W)t.drawImage(im,iw-4,0,3,ih,X1-4,Y0-10,W-X1+24,ih*k+20);
+ const g=6;if(X0>0){t.save();t.filter="blur(6px)";t.drawImage(im,0,0,g,ih,-20,Y0-10,X0+21,ih*k+20);t.restore()}if(X1<W){t.save();t.filter="blur(6px)";t.drawImage(im,iw-g,0,g,ih,X1-1,Y0-10,W-X1+20,ih*k+20);t.restore()}
+ if(Y0>0)t.drawImage(c,0,Y0+1,W,2,0,0,W,Y0+1);if(Y1<H)t.drawImage(c,0,Y1-3,W,2,0,Y1-1,W,H-Y1+1);
+ t.drawImage(im,X0,Y0,iw*k,ih*k);document.body.append(c);out[i]=[s+i,id,x.t,x.by,x.lic,Math.round(vw)].join("|")}));
+const p=document.createElement("p");p.textContent="META "+out.join(" // ");p.style="position:absolute;top:978px;left:0;margin:0;white-space:nowrap;color:#0f0";document.body.append(p)})()</script>
