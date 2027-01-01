@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset=utf-8><title>lade</title><style>body{margin:0;background:#222;color:#fff;font:9px sans-serif}#g{display:grid;gap:4px}.c{position:relative;background:#000;overflow:hidden}.c canvas{position:absolute;left:0;top:0}.c b{position:absolute;left:0;top:0;background:#000c;padding:1px 4px;font-size:15px;color:#ff0}</style><div id=g aria-hidden=true></div><script>
+const q=new URLSearchParams(location.search),C=+(q.get("c")||5),R=+(q.get("r")||3),nb=q.get("n");
+(async()=>{const DB=JSON.parse(localStorage.flug||"{}"),IT=q.get("i").split(";").map(x=>x.split(":"));const W=Math.floor((1916-4*(C-1))/C),H=Math.floor((988-4*(R-1))/R);g.style.gridTemplateColumns=`repeat(${C},${W}px)`;const out=[];
+await Promise.all(IT.map(async([id,bx],i)=>{const x=DB[id],d=document.createElement("div");d.className="c";d.style.cssText=`width:${W}px;height:${H}px;order:${i}`;g.append(d);if(!x){out[i]=i+":"+id+"|FEHLT";return}
+ const im=new Image;im.crossOrigin="anonymous";im.src=x.u.replace("/small.",nb=="1"?"/medium.":"/large.");try{await im.decode()}catch(e){out[i]=i+"|LADEFEHLER";return}
+ const b=bx?bx.split(",").map(Number):[0,0,1,1],iw=im.naturalWidth,ih=im.naturalHeight,sw=b[2]*iw,sh=b[3]*ih,k=Math.min(W/sw,H/sh),c=document.createElement("canvas");c.width=Math.round(sw*k);c.height=Math.round(sh*k);const t=c.getContext("2d");t.imageSmoothingQuality="high";t.drawImage(im,b[0]*iw,b[1]*ih,sw,sh,0,0,c.width,c.height);d.append(c);
+ if(nb=="1"){const e=document.createElement("b");e.textContent=i;d.append(e)}out[i]=[i,id,x.t,x.by,x.lic,iw,ih,c.width,c.height].join("|")}));
+document.title="fertig";const p=document.createElement("p");p.textContent="META "+out.join(" // ");document.body.append(p)})()</script>
